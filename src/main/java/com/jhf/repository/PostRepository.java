@@ -12,4 +12,6 @@ import java.util.List;
 public interface PostRepository extends JpaRepository<Post, Integer> {
     List<Post> findAllByUsername_Username(String username);
     List<Post> findByUsernameIn(List<User> users);
+    List<Post> findByUsername(User user);
+
 }

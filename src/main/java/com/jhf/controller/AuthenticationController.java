@@ -23,12 +23,24 @@ public class AuthenticationController {
     }
 
     @PostMapping
-    public ResponseEntity<UserLoginResponse> login(@RequestBody UserLoginRequest loginRequest) {
-        Authentication authentication = authenticationService.authenticate(loginRequest);
-        if (authentication.isAuthenticated()) {
-            UserLoginResponse responseData = authenticationService.generateAuthenticationDetails(authentication);
-            return ResponseEntity.ok(responseData);
+    public ResponseEntity<?> login(@RequestBody UserLoginRequest loginRequest) {
+        try {
+            Authentication authentication = authenticationService.authenticate(loginRequest);
+
+            if (authentication.isAuthenticated()) {
+                UserLoginResponse responseData = authenticationService.generateAuthenticationDetails(authentication);
+                return ResponseEntity.ok(responseData);
+            }
+
+            // This is a fallback; normally it shouldn't reach here if exceptions are handled properly.
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid login credentials.");
+
+        } catch (org.springframework.security.authentication.BadCredentialsException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid username or password.");
+        } catch (Exception e) {
+            // Handle other exceptions for better debugging or fallback.
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("An error occurred during login.");
         }
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
+
 }

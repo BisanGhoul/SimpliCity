@@ -25,11 +25,18 @@ public class AuthenticationService {
     }
 
     public Authentication authenticate(UserLoginRequest request) {
-        String username = request.getUsername();
-        String password = request.getPassword();
-        Authentication authenticationToken = new UsernamePasswordAuthenticationToken(username, password);
-        return authenticationManager.authenticate(authenticationToken);
+        try {
+            String username = request.getUsername();
+            String password = request.getPassword();
+            Authentication authenticationToken = new UsernamePasswordAuthenticationToken(username, password);
+            return authenticationManager.authenticate(authenticationToken);
+        } catch (org.springframework.security.authentication.BadCredentialsException e) {
+            throw new IllegalArgumentException("Invalid username or password.", e);
+        } catch (Exception e) {
+            throw new RuntimeException("Authentication failed due to an unexpected error.", e);
+        }
     }
+
 
     public UserLoginResponse generateAuthenticationDetails(Authentication authentication) {
         UserLoginResponse responseData = new UserLoginResponse();

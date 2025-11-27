@@ -12,5 +12,6 @@ public interface UserRelationshipRepository extends JpaRepository<UserRelationsh
 
     Optional<UserRelationship> findBySecondUsernameAndFirstUsername(User firstUsername, User secondUsername);
 
+
     List<UserRelationship> findByFirstUsernameOrSecondUsername(User user, User user1);
 }

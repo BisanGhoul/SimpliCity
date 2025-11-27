@@ -1,9 +1,11 @@
 package com.jhf.service;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.jhf.dto.Role;
-import com.jhf.dto.UserBasicInfoDTO;
+import com.jhf.dto.*;
+import com.jhf.exception.CustomException;
 import com.jhf.models.User;
+import com.jhf.repository.PostRepository;
+import com.jhf.repository.UserRelationshipRepository;
 import com.jhf.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -14,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -24,11 +27,15 @@ public class UserService  implements UserDetailsService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PostRepository postRepository;
+    private final UserRelationshipRepository userRelationshipRepository;
 
     @Autowired
-    public UserService(UserRepository userRepository, @Lazy PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, @Lazy PasswordEncoder passwordEncoder, PostRepository postRepository, UserRelationshipRepository userRelationshipRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.postRepository = postRepository;
+        this.userRelationshipRepository = userRelationshipRepository;
     }
     @Override
     public UserDetails loadUserByUsername(String username) {
@@ -88,6 +95,12 @@ public class UserService  implements UserDetailsService {
 
     // Add new user using DTO
     public UserBasicInfoDTO addUser(UserBasicInfoDTO userDto) {
+        if (userRepository.existsByEmail(userDto.getEmail())) {
+            throw new IllegalArgumentException("Email already exists: " + userDto.getEmail());
+        }
+        if (userRepository.existsByUsername(userDto.getUsername())) {
+            throw new IllegalArgumentException("Username already exists: " + userDto.getUsername());
+        }
         User user = convertToEntity(userDto);
         user.setRole(Role.USER);
 //        user.setComments(SetC);
@@ -136,6 +149,72 @@ public class UserService  implements UserDetailsService {
 
         // Convert the updated user back to a DTO and return it
         return convertToDTO(updatedUser);
+    }
+
+
+    public UserDetailedDTO getUserDetailedInfo(String username) {
+        try {
+            // Fetch the user entity
+            User user = userRepository.findByUsername(username)
+                    .orElseThrow(() -> new CustomException("User not found"));
+
+            // Convert the user's posts to DTOs
+            Set<PostDTO> postDTOs = postRepository.findByUsername(user).stream()
+                    .map(post -> {
+                        PostDTO postDTO = new PostDTO();
+                        postDTO.setId(post.getId());
+                        postDTO.setOwner(new UserBasicInfoDTO(
+                                user.getUsername() != null ? user.getUsername() : "Unknown", // Default username
+                                user.getEmail() != null ? user.getEmail() : "No Email Provided", // Default email
+                                user.getPhone() != null ? user.getPhone() : "N/A", // Default phone
+                                user.getFirstName() != null ? user.getFirstName() : "First Name Unavailable", // Default first name
+                                user.getLastName() != null ? user.getLastName() : "Last Name Unavailable", // Default last name
+                                user.getDateOfBirth() != null ? user.getDateOfBirth() : LocalDate.of(1900, 1, 1), // Default date of birth
+                                user.getGender() != null ? user.getGender() : "Unspecified", // Default gender
+                                user.getBio() != null ? user.getBio() : "No Bio Available", // Default bio
+                                null // Password omitted for security
+                        ));                        postDTO.setContent(post.getContent());
+                        postDTO.setPicUrl(post.getPicUrl());
+                        postDTO.setLikeCount(post.getLikeCount());
+                        postDTO.setStatus(post.getStatus());
+                        // Optionally add comments or likes if needed
+                        return postDTO;
+                    })
+                    .collect(Collectors.toSet());
+
+            // Get the user's friends by filtering relationships with "friend" type
+            Set<UserRelationshipDTO> friendDTOs = userRelationshipRepository.findByFirstUsernameOrSecondUsername(user, user).stream()
+                    .filter(rel -> "friend".equals(rel.getRelationshipType()))
+                    .map(rel -> {
+                        UserRelationshipDTO relationshipDTO = new UserRelationshipDTO();
+                        relationshipDTO.setFirstUsername(rel.getFirstUsername().getUsername());
+                        relationshipDTO.setSecondUsername(rel.getSecondUsername().getUsername());
+                        relationshipDTO.setRelationshipType(rel.getRelationshipType());
+                        return relationshipDTO;
+                    })
+                    .collect(Collectors.toSet());
+
+            // Construct the detailed DTO
+            return new UserDetailedDTO(
+                    user.getUsername(),
+                    user.getEmail(),
+                    user.getPhone(),
+                    user.getFirstName(),
+                    user.getLastName(),
+                    user.getDateOfBirth(),
+                    user.getGender(),
+                    user.getBio(),
+                    null, // Avoid returning password for security reasons
+                    postDTOs,
+                    friendDTOs
+            );
+        } catch (CustomException ex) {
+            // Log the exception (optional)
+            throw ex; // Rethrow custom exception
+        } catch (Exception ex) {
+            // Handle any unexpected exceptions
+            throw new CustomException("An unexpected error occurred while fetching user details: " + ex.getMessage());
+        }
     }
 
 

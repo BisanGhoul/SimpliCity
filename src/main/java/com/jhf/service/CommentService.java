@@ -11,6 +11,7 @@ import com.jhf.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -46,6 +47,9 @@ public class CommentService {
         comment.setUsername(user);
         comment.setPost(post);
         comment.setParentComment(parentComment);
+        comment.setCreatedAt(Instant.now());
+        comment.setUpdatedAt(Instant.now());
+
 
         Comment savedComment = commentRepository.save(comment);
         return toResponseDTO(savedComment);

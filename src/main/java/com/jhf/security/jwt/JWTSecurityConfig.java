@@ -53,9 +53,10 @@ public class JWTSecurityConfig {
         return httpSecurity
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> {
-                    auth.requestMatchers("/login", "/api/users/signup").permitAll();
-                    auth.requestMatchers(HttpMethod.POST,"/login").permitAll();
-                    auth.anyRequest().authenticated();
+//                    auth.requestMatchers("/login","/api/users/signup").permitAll();
+                    auth.anyRequest().permitAll();
+//                    auth.requestMatchers(HttpMethod.POST,"/login").permitAll();
+//                    auth.anyRequest().authenticated();
                 })
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())

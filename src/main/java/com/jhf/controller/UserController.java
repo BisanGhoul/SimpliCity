@@ -1,6 +1,8 @@
 package com.jhf.controller;
 
 import com.jhf.dto.UserBasicInfoDTO;
+import com.jhf.dto.UserDetailedDTO;
+import com.jhf.exception.CustomException;
 import com.jhf.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -56,4 +58,19 @@ public class UserController {
         userService.deleteUser(username);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
+
+
+        @GetMapping("/details/{username}")
+        public ResponseEntity<UserDetailedDTO> getUserDetails(@PathVariable String username) {
+            try {
+                UserDetailedDTO userDetails = userService.getUserDetailedInfo(username);
+                return ResponseEntity.ok(userDetails);
+            } catch (CustomException ex) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null); // Or return a meaningful error response
+            } catch (Exception ex) {
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null); // Or return a meaningful error response
+            }
+        }
+
+
 }

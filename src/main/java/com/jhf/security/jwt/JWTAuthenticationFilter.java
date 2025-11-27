@@ -31,8 +31,13 @@ public class JWTAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        String authorization = request.getHeader(AUTHORIZATION_HEADER_KEY);
+        // Allow OPTIONS method to pass without validation (for CORS pre-flight)
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            filterChain.doFilter(request, response);
+            return;
+        }
 
+        String authorization = request.getHeader(AUTHORIZATION_HEADER_KEY);
         String token = null;
         String username = null;
 
@@ -52,6 +57,6 @@ public class JWTAuthenticationFilter extends OncePerRequestFilter {
             }
         }
 
-        filterChain.doFilter(request, response);
+        filterChain.doFilter(request, response);  // Continue with the filter chain
     }
 }
